@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Sirius" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#01030B</item>
+        <item name="android:statusBarColor">#01030B</item>
+        <item name="android:navigationBarColor">#01030B</item>
+    </style>
+</resources>
