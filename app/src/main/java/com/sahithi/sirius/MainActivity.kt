@@ -216,9 +216,9 @@ fun SiriusApp(pendingShare: Intent?, onShareHandled: () -> Unit) {
 }
 
 // ---------------------------------------------------------------- connect screen (Sirius night-sky design)
-private val JostLight = FontFamily(Font(R.font.jost_light, FontWeight.Light), Font(R.font.jost_regular, FontWeight.Normal))
-private val Ink = Color(0xFFDFE8FF)
-private val Hint = Color(0xFF7A839E)
+val JostLight = FontFamily(Font(R.font.jost_light, FontWeight.Light), Font(R.font.jost_regular, FontWeight.Normal))
+val Ink = Color(0xFFDFE8FF)
+val Hint = Color(0xFF7A839E)
 
 @Composable
 private fun GlassField(
@@ -389,10 +389,10 @@ fun ChatScreen(api: SiriusApi, pendingShare: Intent?, onShareHandled: () -> Unit
             messages.add(Msg(true, shown))
             val slot = messages.size
             messages.add(Msg(false, "..."))
-            val reply = withContext(Dispatchers.IO) {
-                runCatching { api.chat(text) }.getOrElse { "Network problem: ${it.message}" }
-            }
-            messages[slot] = Msg(false, reply)
+            val res = withContext(Dispatchers.IO) { runCatching { api.chatFull(text) } }
+            val chat = res.getOrNull()
+            messages[slot] = Msg(false, chat?.reply ?: "Network problem: ${res.exceptionOrNull()?.message}")
+            chat?.actions?.forEach { WakeManager.handle(ctx, it) }     // e.g. schedule the wake-up alarm on this phone
         }
     }
 
@@ -422,6 +422,13 @@ fun ChatScreen(api: SiriusApi, pendingShare: Intent?, onShareHandled: () -> Unit
                 sendFiles(files, null)
             }
         }
+    }
+
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

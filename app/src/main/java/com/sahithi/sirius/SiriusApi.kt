@@ -62,16 +62,23 @@ class SiriusApi(context: Context) {
         return resp
     }
 
-    fun chat(message: String): String {
+    class ChatResult(val reply: String, val actions: List<JSONObject>)
+
+    /** Sends a message; returns the reply plus any instructions for the phone (like "set this alarm"). */
+    fun chatFull(message: String): ChatResult {
         val body = JSONObject().put("message", message).toString()
             .toRequestBody("application/json".toMediaType())
         return send { Request.Builder().url("$baseUrl/api/chat").post(body).build() }.use { r ->
             val j = runCatching { JSONObject(r.body?.string().orEmpty()) }.getOrNull()
-            j?.optString("reply")?.takeIf { it.isNotBlank() }
+            val reply = j?.optString("reply")?.takeIf { it.isNotBlank() }
                 ?: j?.optString("error")?.takeIf { it.isNotBlank() }
                 ?: "Server error (${r.code})"
+            val arr = j?.optJSONArray("actions")
+            ChatResult(reply, if (arr == null) emptyList() else List(arr.length()) { arr.getJSONObject(it) })
         }
     }
+
+    fun chat(message: String): String = chatFull(message).reply
 
     /** Uploads files to the server's inbox; returns the names they were saved under. */
     fun upload(files: List<FileData>): List<String> {
