@@ -55,6 +55,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -89,7 +91,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 class MainActivity : ComponentActivity() {
-    // Set when another app (e.g. WhatsApp) shares something to Sirius.
+    // Set when another app (e.g. WhatsApp) shares something to Polaris.
     private var pendingShare by mutableStateOf<Intent?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -215,7 +217,9 @@ fun SiriusApp(pendingShare: Intent?, onShareHandled: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------- connect screen (Sirius night-sky design)
+const val APP_NAME = "Polaris"
+
+// ---------------------------------------------------------------- connect screen (Polaris night-sky design)
 val JostLight = FontFamily(Font(R.font.jost_light, FontWeight.Light), Font(R.font.jost_regular, FontWeight.Normal))
 val Ink = Color(0xFFDFE8FF)
 val Hint = Color(0xFF7A839E)
@@ -265,21 +269,22 @@ fun SetupScreen(api: SiriusApi, onDone: () -> Unit) {
     var url by remember { mutableStateOf(api.baseUrl) }
     var pw by remember { mutableStateOf("") }
     var shown by remember { mutableStateOf(false) }
+    var showServer by remember { mutableStateOf(false) }      // hidden: long-press the logo to change the server address
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun connect() {
-        if (busy || url.isBlank() || pw.isBlank()) return
+        if (busy || pw.isBlank()) return
         busy = true
         error = ""
         scope.launch {
-            api.baseUrl = url
+            if (showServer && url.isNotBlank()) api.baseUrl = url
             api.password = pw
             val ok = withContext(Dispatchers.IO) { runCatching { api.login() }.getOrDefault(false) }
             busy = false
             if (ok) onDone() else error =
-                "Couldn't connect. Check the address and password, that the server is running, and that Tailscale is on."
+                "Couldn't connect. Check the password, that $APP_NAME is running on your laptop, and that Tailscale is on."
         }
     }
 
@@ -290,23 +295,28 @@ fun SetupScreen(api: SiriusApi, onDone: () -> Unit) {
             Spacer(Modifier.height(top))
             Box(Modifier.fillMaxWidth()) {
                 // the design is laid out on a 390dp-wide stage, centred on any phone
-                Box(Modifier.align(Alignment.TopCenter).requiredWidth(390.dp).height(520.dp)) {
+                Box(Modifier.align(Alignment.TopCenter).requiredWidth(390.dp).height(560.dp)) {
+                    val dy = if (showServer) 52.2.dp else 0.dp
                     Image(
-                        painterResource(R.drawable.constellation_logo), "Sirius, the brightest star of Canis Major",
-                        Modifier.offset(127.3.dp, 0.dp).size(128.5.dp, 132.6.dp)
+                        painterResource(R.drawable.constellation_logo), "Polaris, the North Star, in the constellation Ursa Minor",
+                        Modifier.offset(120.dp, 0.dp).size(150.dp, 154.8.dp)
+                            .pointerInput(Unit) { detectTapGestures(onLongPress = { showServer = !showServer }) }
                     )
                     Image(
-                        painterResource(R.drawable.sirius_wordmark), "SIRIUS",
-                        Modifier.offset(76.5.dp, 154.9.dp).width(237.dp), contentScale = ContentScale.FillWidth
+                        painterResource(R.drawable.polaris_wordmark), "POLARIS",
+                        Modifier.offset(64.dp, 177.dp).width(262.dp), contentScale = ContentScale.FillWidth
                     )
-                    GlassField(247.4.dp, 45.2.dp, R.drawable.ic_server, "Server address", url, { url = it })
+                    if (showServer) {
+                        GlassField(247.4.dp, 45.2.dp, R.drawable.ic_server, "Server address", url, { url = it })
+                    }
                     GlassField(
-                        302.1.dp, 42.7.dp, R.drawable.ic_lock, "Password", pw, { pw = it },
+                        if (showServer) 302.1.dp else 247.4.dp, if (showServer) 42.7.dp else 45.2.dp,
+                        R.drawable.ic_lock, "Password", pw, { pw = it },
                         isPassword = true, shown = shown, onToggle = { shown = !shown }
                     )
                     val pill = RoundedCornerShape(21.35.dp)
                     Box(
-                        Modifier.offset(36.5.dp, 380.8.dp).size(317.dp, 42.7.dp)
+                        Modifier.offset(36.5.dp, 328.6.dp + dy).size(317.dp, 42.7.dp)
                             .drawBehind {
                                 val r = size.height / 2
                                 for ((grow, alpha) in listOf(8.dp to 0.06f, 5.dp to 0.10f, 2.5.dp to 0.16f)) {
@@ -335,15 +345,15 @@ fun SetupScreen(api: SiriusApi, onDone: () -> Unit) {
                     if (error.isNotEmpty()) {
                         Text(
                             error, color = Color(0xFFFF9C9C), fontSize = 13.sp, textAlign = TextAlign.Center,
-                            modifier = Modifier.offset(36.5.dp, 434.dp).width(317.dp)
+                            modifier = Modifier.offset(36.5.dp, 385.dp + dy).width(317.dp)
                         )
                     }
-                    Box(Modifier.offset(50.dp, 487.4.dp).size(47.dp, 1.dp).background(Color(0xFF27408F)))
-                    Box(Modifier.offset(292.dp, 487.4.dp).size(50.dp, 1.dp).background(Color(0xFF27408F)))
+                    Box(Modifier.offset(50.dp, 435.3.dp + dy).size(47.dp, 1.dp).background(Color(0xFF27408F)))
+                    Box(Modifier.offset(292.dp, 435.3.dp + dy).size(50.dp, 1.dp).background(Color(0xFF27408F)))
                     Text(
                         "INTO THE UNKNOWN", color = Color(0xFF657EAD), fontSize = 10.sp, letterSpacing = 4.5.sp,
                         fontFamily = JostLight, fontWeight = FontWeight.Light, textAlign = TextAlign.Center,
-                        modifier = Modifier.offset(0.dp, 480.4.dp).width(390.dp)
+                        modifier = Modifier.offset(0.dp, 428.3.dp + dy).width(390.dp)
                     )
                 }
             }
@@ -377,7 +387,7 @@ fun ChatScreen(api: SiriusApi, pendingShare: Intent?, onShareHandled: () -> Unit
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val messages = remember {
-        mutableStateListOf(Msg(false, "Hey! Sirius here. Message me, send a voice note, or share a file to me from WhatsApp."))
+        mutableStateListOf(Msg(false, "Hey! Polaris here. Message me, send a voice note, or share a file to me from WhatsApp."))
     }
     var input by remember { mutableStateOf("") }
     var recording by remember { mutableStateOf(false) }
@@ -466,7 +476,7 @@ fun ChatScreen(api: SiriusApi, pendingShare: Intent?, onShareHandled: () -> Unit
         }
     }
 
-    // Something was shared to Sirius from another app
+    // Something was shared to Polaris from another app
     LaunchedEffect(pendingShare) {
         val i = pendingShare ?: return@LaunchedEffect
         onShareHandled()
@@ -497,7 +507,7 @@ fun ChatScreen(api: SiriusApi, pendingShare: Intent?, onShareHandled: () -> Unit
                 Image(painterResource(R.drawable.constellation_logo), null, Modifier.size(44.dp))
                 Spacer(Modifier.width(10.dp))
                 Image(
-                    painterResource(R.drawable.sirius_wordmark), "SIRIUS",
+                    painterResource(R.drawable.polaris_wordmark), "POLARIS",
                     Modifier.height(15.dp), contentScale = ContentScale.FillHeight
                 )
                 Spacer(Modifier.weight(1f))
@@ -532,7 +542,7 @@ fun ChatScreen(api: SiriusApi, pendingShare: Intent?, onShareHandled: () -> Unit
                     decorationBox = { inner ->
                         Box {
                             if (input.isEmpty()) {
-                                Text("Message Sirius", color = Hint, fontSize = 16.sp, fontFamily = JostLight, fontWeight = FontWeight.Light)
+                                Text("Message Polaris", color = Hint, fontSize = 16.sp, fontFamily = JostLight, fontWeight = FontWeight.Light)
                             }
                             inner()
                         }

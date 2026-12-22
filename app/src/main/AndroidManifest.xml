@@ -16,7 +16,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Sirius"
+        android:label="Polaris"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sirius"
         android:usesCleartextTraffic="true">

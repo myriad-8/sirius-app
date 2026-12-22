@@ -109,7 +109,7 @@ fun AlarmScreen(onOpenApp: () -> Unit) {
         greeting = "Good morning!"
         scope.launch {
             val reply = withContext(Dispatchers.IO) { runCatching { api.chat("good morning") }.getOrNull() }
-            greeting = reply ?: "Good morning! I couldn't reach Sirius for your briefing, but you're up, nice!"
+            greeting = reply ?: "Good morning! I couldn't reach Polaris for your briefing, but you're up, nice!"
         }
     }
 
@@ -174,7 +174,7 @@ fun AlarmScreen(onOpenApp: () -> Unit) {
                         .clickable { onOpenApp() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Open Sirius", color = Color(0xFFEEF2FF), fontSize = 17.sp, letterSpacing = 1.5.sp, fontFamily = JostLight, fontWeight = FontWeight.Light)
+                    Text("Open Polaris", color = Color(0xFFEEF2FF), fontSize = 17.sp, letterSpacing = 1.5.sp, fontFamily = JostLight, fontWeight = FontWeight.Light)
                 }
             }
         }

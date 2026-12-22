@@ -110,7 +110,7 @@ class RingService : Service() {
             )
             return Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("Sirius")
+                .setContentTitle("Polaris")
                 .setContentText("Time to wake up! Tap and type \"good morning\" to stop.")
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setOngoing(true)
@@ -140,7 +140,7 @@ class RingService : Service() {
             nm.notify(
                 NOTIF_ID + 1,
                 Notification.Builder(ctx, id).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                    .setContentTitle("Sirius").setContentText("Time to wake up! Tap to stop.")
+                    .setContentTitle("Polaris").setContentText("Time to wake up! Tap to stop.")
                     .setCategory(Notification.CATEGORY_ALARM).setFullScreenIntent(open, true).setContentIntent(open)
                     .setAutoCancel(false).build()
             )

@@ -13,12 +13,17 @@ import org.json.JSONObject
 import java.net.CookieManager
 import java.util.concurrent.TimeUnit
 
-/** Talks to the Sirius server (sirius_web.py). All functions block, so call them from Dispatchers.IO. */
+/** Talks to the Polaris server (sirius_web.py). All functions block, so call them from Dispatchers.IO. */
 class SiriusApi(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("sirius", Context.MODE_PRIVATE)
 
+    companion object {
+        /** Your Tailscale address. It stays the same as long as the laptop name and Tailscale account stay the same. */
+        const val DEFAULT_URL = "https://tinny.tail40e774.ts.net"
+    }
+
     var baseUrl: String
-        get() = prefs.getString("url", "") ?: ""
+        get() = prefs.getString("url", "")?.ifBlank { DEFAULT_URL } ?: DEFAULT_URL
         set(v) {
             var u = v.trim().trimEnd('/')
             if (u.isNotEmpty() && !u.startsWith("http")) u = "http://$u"
@@ -31,7 +36,7 @@ class SiriusApi(context: Context) {
             prefs.edit().putString("pw", v).apply()
         }
 
-    val isConfigured: Boolean get() = baseUrl.isNotBlank() && password.isNotBlank()
+    val isConfigured: Boolean get() = password.isNotBlank()
 
     private val client = OkHttpClient.Builder()
         .cookieJar(JavaNetCookieJar(CookieManager()))
